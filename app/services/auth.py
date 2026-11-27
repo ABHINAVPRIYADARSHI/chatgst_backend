@@ -11,6 +11,7 @@ from app.db import get_db
 from app.models import User
 
 oauth2 = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_optional = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 ALGO = "HS256"
 
 
@@ -47,3 +48,14 @@ def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
         raise HTTPException(403, "Admin only")
     return user
+
+
+def optional_user(token: str | None = Depends(oauth2_optional), db: Session = Depends(get_db)) -> User | None:
+    if not token:
+        return None
+    try:
+        uid = int(jwt.decode(token, get_settings().SECRET_KEY, algorithms=[ALGO])["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None
+    user = db.get(User, uid)
+    return user if user and user.is_active else None

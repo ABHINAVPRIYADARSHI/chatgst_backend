@@ -126,7 +126,12 @@ class TokenOut(BaseModel):
 class UserOut(ORM):
     id: int
     email: str
+    full_name: str | None = None
     is_admin: bool
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = Field(None, max_length=100)
 
 
 class ChatIn(BaseModel):
@@ -159,3 +164,74 @@ class SessionOut(ORM):
     id: int
     title: str
     created_at: datetime
+
+
+# --- Forum ---
+class ForumQuestionCreate(BaseModel):
+    title: str = Field(min_length=10, max_length=300)
+    body: str = Field(min_length=20, max_length=10000)
+    category: str
+    tags: list[str] = Field(default_factory=list, max_length=3)
+
+
+class ForumQuestionUpdate(BaseModel):
+    title: str | None = Field(None, min_length=10, max_length=300)
+    body: str | None = Field(None, min_length=20, max_length=10000)
+    category: str | None = None
+    tags: list[str] | None = Field(None, max_length=3)
+
+
+class ForumAnswerCreate(BaseModel):
+    body: str = Field(min_length=10, max_length=10000)
+
+
+class ForumCommentCreate(BaseModel):
+    body: str = Field(min_length=2, max_length=1000)
+
+
+class ForumAuthor(ORM):
+    id: int
+    full_name: str | None = None
+    email: str
+
+
+class ForumCommentOut(ORM):
+    id: int
+    answer_id: int
+    body: str
+    created_at: datetime
+    user: ForumAuthor | None = None
+
+
+class ForumAnswerOut(ORM):
+    id: int
+    question_id: int
+    body: str
+    vote_count: int
+    is_ai: bool
+    created_at: datetime
+    user: ForumAuthor | None = None
+    comments: list[ForumCommentOut] = []
+    my_vote: bool = False
+
+
+class ForumQuestionSummary(ORM):
+    id: int
+    title: str
+    category: str
+    tags: list[str]
+    vote_count: int
+    answer_count: int
+    created_at: datetime
+    user: ForumAuthor | None = None
+
+
+class ForumQuestionDetail(ForumQuestionSummary):
+    body: str
+    answers: list[ForumAnswerOut] = []
+    my_vote: bool = False
+
+
+class VoteOut(BaseModel):
+    vote_count: int
+    voted: bool

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.limiter import limiter
 from app.models import User
-from app.schemas import RegisterIn, TokenOut, UserOut
+from app.schemas import RegisterIn, TokenOut, UserOut, UserUpdate
 from app.services.auth import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,4 +39,13 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
+    return user
+
+
+@router.put("/me", response_model=UserOut)
+def update_me(body: UserUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if body.full_name is not None:
+        user.full_name = body.full_name.strip() or None
+    db.commit()
+    db.refresh(user)
     return user

@@ -165,6 +165,7 @@ class User(Base, TimestampMixin):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)
+    full_name: Mapped[str | None] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(200))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -233,3 +234,74 @@ class GSTForm(Base, TimestampMixin):
         Index("ix_gst_forms_search", "search_vector", postgresql_using="gin"),
     )
 
+
+
+FORUM_CATEGORIES = [
+    "itc", "returns", "registration", "rates", "ewaybill",
+    "refund", "audit", "litigation", "export", "other",
+]
+
+
+class ForumQuestion(Base, TimestampMixin):
+    __tablename__ = "forum_questions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(300))
+    body: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    vote_count: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    answer_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    search_vector: Mapped[str | None] = mapped_column(TSVECTOR)
+    user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+    answers: Mapped[list["ForumAnswer"]] = relationship(
+        back_populates="question",
+        cascade="all, delete-orphan",
+        order_by="ForumAnswer.vote_count.desc()",
+    )
+    __table_args__ = (
+        Index("ix_forum_questions_search", "search_vector", postgresql_using="gin"),
+    )
+
+
+class ForumAnswer(Base, TimestampMixin):
+    __tablename__ = "forum_answers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("forum_questions.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    body: Mapped[str] = mapped_column(Text)
+    vote_count: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    is_ai: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    question: Mapped["ForumQuestion"] = relationship(back_populates="answers")
+    user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+    comments: Mapped[list["ForumComment"]] = relationship(
+        back_populates="answer",
+        cascade="all, delete-orphan",
+        order_by="ForumComment.id",
+    )
+
+
+class ForumComment(Base, TimestampMixin):
+    __tablename__ = "forum_comments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    answer_id: Mapped[int] = mapped_column(ForeignKey("forum_answers.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    body: Mapped[str] = mapped_column(String(1000))
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    answer: Mapped["ForumAnswer"] = relationship(back_populates="comments")
+    user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+
+
+class ForumVote(Base):
+    """One row per (user, target). target_kind: 'question' | 'answer'."""
+    __tablename__ = "forum_votes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    target_kind: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[int] = mapped_column(Integer)
+    __table_args__ = (
+        UniqueConstraint("user_id", "target_kind", "target_id", name="uq_forum_vote"),
+        Index("ix_forum_vote_target", "target_kind", "target_id"),
+    )

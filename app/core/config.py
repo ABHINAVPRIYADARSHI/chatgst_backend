@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "postgresql+psycopg://chatgst:chatgst@localhost:5432/chatgst"
+    SECRET_KEY: str = "dev-secret-change-in-prod"
     ACCESS_TOKEN_MINUTES: int = 60 * 12
     CORS_ORIGINS: str = "http://localhost:5173"
     RATE_LIMIT_PER_MINUTE: int = 120
@@ -23,7 +24,7 @@ class Settings(BaseSettings):
 
     # App-wide AI provider (single Gemini key, never exposed to users)
     AI_API_KEY: str = ""
-    AI_MODEL: str = "gemini-2.5-pro"
+    AI_MODEL: str = "gemini-3.8-flash"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
