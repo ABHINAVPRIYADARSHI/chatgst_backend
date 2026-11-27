@@ -55,6 +55,16 @@ def year_facets(court: CourtType | None = None, db: Session = Depends(get_db)):
     return [Facet(key=str(y), count=c) for y, c in db.execute(stmt).all()]
 
 
+@router.get("/facets/jurisdictions", response_model=list[Facet])
+def jurisdiction_facets(court: CourtType | None = None, db: Session = Depends(get_db)):
+    stmt = select(CaseLaw.court_name, func.count()).where(CaseLaw.court_name.is_not(None), CaseLaw.court_name != "")
+    if court:
+        stmt = stmt.where(CaseLaw.court_type == court)
+    stmt = stmt.group_by(CaseLaw.court_name).order_by(desc(func.count()), CaseLaw.court_name)
+    rows = db.execute(stmt).all()
+    return [Facet(key=c, count=n) for c, n in rows if c]
+
+
 @router.get("/{case_id}", response_model=CaseDetail)
 def get_case(case_id: int, db: Session = Depends(get_db)):
     c = db.get(CaseLaw, case_id)
