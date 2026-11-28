@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     # Shared secret between Supabase pg_cron (net.http_post) and this API.
     # Must match the x-internal-secret header value configured in the Supabase cron job.
-    SUPABASE_CRON_INTERNAL_SECRET: str = "change-me-in-production"
+    SUPABASE_CRON_INTERNAL_SECRET: str = "64d2be805a880ebc745fbbc009a6f2bf0454f512f0dd2c24a6e809b8c2983948"
 
     # App-wide AI provider (single Gemini key, never exposed to users)
     AI_API_KEY: str = ""
