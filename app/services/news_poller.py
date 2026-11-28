@@ -17,6 +17,12 @@ from app.services.parsing import cap, sha
 log = logging.getLogger("chatgst.news")
 GST_RE = re.compile(r"\b(gst|goods and services tax|igst|cgst|sgst|gstn|gstat|gst council|input tax credit|e-?way bill|cbic)\b", re.I)
 
+# Standard RSS reader UA — recognised by most sites; custom bot UAs are routinely blocked
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; Feedfetcher/1.0; +https://chatgst.in/bot)",
+    "Accept": "application/rss+xml, application/xml, text/xml, */*;q=0.8",
+}
+
 
 def feed_urls(db) -> list[str]:
     return [r.data["url"] for r in db.scalars(select(RefData).where(RefData.kind == "news_feed"))]
@@ -28,11 +34,14 @@ def poll_once(max_per_feed: int = 30) -> dict:
         urls = feed_urls(db)
         stats["feeds"] = len(urls)
         rows = []
-        with httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": "ChatGST-NewsBot/1.0"}) as c:
+        with httpx.Client(timeout=15, follow_redirects=True, headers=_HEADERS) as c:
             for u in urls:
                 try:
                     r = c.get(u)
                     r.raise_for_status()
+                except httpx.HTTPStatusError as e:
+                    log.warning("feed blocked %s: HTTP %s", u, e.response.status_code)
+                    continue
                 except httpx.HTTPError as e:
                     log.warning("feed failed %s: %s", u, type(e).__name__)
                     continue
