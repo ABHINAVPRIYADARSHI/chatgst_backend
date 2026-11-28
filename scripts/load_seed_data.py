@@ -72,7 +72,8 @@ def load_cases(db, case_items, disp_by_title):
     for court, items in case_items.items():
         rows, seen = [], set()
         for it in items:
-            title, sub = it["title"], it.get("sub", "")
+            raw_title, sub = it["title"], it.get("sub", "")
+            title = re.sub(r"\s*\(\d+\)\s*$", "", re.sub(r"^[A-Za-z]+(\s+[A-Za-z]+)?\s+Ct\.?\s*\d+\s+", "", raw_title, flags=re.I)).strip()
             h = sha("seed", court, title, sub)
             if h in seen:
                 continue

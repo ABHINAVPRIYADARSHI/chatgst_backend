@@ -20,7 +20,10 @@ class Settings(BaseSettings):
     S3_BUCKET: str = "chatgst-pdfs"
     S3_REGION: str = "us-east-1"
     PRESIGN_SECONDS: int = 900
-    ENABLE_NEWS_POLLER: bool = False
+
+    # Shared secret between Supabase pg_cron (net.http_post) and this API.
+    # Must match the x-internal-secret header value configured in the Supabase cron job.
+    SUPABASE_CRON_INTERNAL_SECRET: str = "change-me-in-production"
 
     # App-wide AI provider (single Gemini key, never exposed to users)
     AI_API_KEY: str = ""

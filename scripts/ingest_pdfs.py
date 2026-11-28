@@ -72,6 +72,7 @@ def analyse(text: str, path: Path, court: str, court_name_arg: str | None) -> di
     if m:
         left = re.sub(r"\s+[A-Z]$", "", clean(m.group(1)))  # drop stray "A"/"R" (Appellant/Respondent markers)
         title = clean(f"{left} vs {m.group(2)}")
+        title = re.sub(r"\s*\(\d+\)\s*$", "", title).strip()
     if not title or len(title) > 240:
         title = ""
     cno = CASE_NO_RX.search(flat)
