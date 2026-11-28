@@ -17,10 +17,11 @@ from app.services.parsing import cap, sha
 log = logging.getLogger("chatgst.news")
 GST_RE = re.compile(r"\b(gst|goods and services tax|igst|cgst|sgst|gstn|gstat|gst council|input tax credit|e-?way bill|cbic)\b", re.I)
 
-# Standard RSS reader UA — recognised by most sites; custom bot UAs are routinely blocked
+# Standard browser UA — many sites/WAFs reject any User-Agent containing "bot" or "Feedfetcher"
 _HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; Feedfetcher/1.0; +https://chatgst.in/bot)",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "application/rss+xml, application/xml, text/xml, */*;q=0.8",
+    "Accept-Language": "en-IN,en;q=0.9",
 }
 
 
