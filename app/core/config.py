@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     AI_API_KEY: str = ""
     AI_MODEL: str = "gemini-3.8-flash"
 
+    # Notification & OTP Providers (OTP Flow for SMS, Resend for Email)
+    SMS_PROVIDER: str = "otpflow"
+    OTPFLOW_API_KEY: str = ""
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "ChatGST <onboarding@resend.dev>"
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def normalize_database_url(cls, v: str) -> str:

@@ -118,6 +118,45 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=8, max_length=72)
 
 
+class SendOtpIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    purpose: str = Field(default="register", pattern="^(register|login|reset_password|link_contact)$")
+
+
+class VerifyOtpIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    purpose: str = Field(pattern="^(register|login|reset_password|link_contact)$")
+    code: str = Field(min_length=6, max_length=6)
+
+
+class RegisterWithOtpIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=8, max_length=72)
+    verification_token: str
+    full_name: str | None = Field(None, max_length=100)
+
+
+class LoginPasswordIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=72)
+
+
+class LoginOtpIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    code: str = Field(min_length=6, max_length=6)
+
+
+class ForgotPasswordIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    verification_token: str
+    new_password: str = Field(min_length=8, max_length=72)
+
+
+class LinkContactIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=320)
+    verification_token: str
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -125,9 +164,12 @@ class TokenOut(BaseModel):
 
 class UserOut(ORM):
     id: int
-    email: str
+    email: str | None = None
+    phone_number: str | None = None
     full_name: str | None = None
     is_admin: bool
+    is_email_verified: bool = False
+    is_phone_verified: bool = False
 
 
 class UserUpdate(BaseModel):
