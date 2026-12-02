@@ -53,14 +53,19 @@ def rate_schedules(db: Session = Depends(get_db)):
 
 
 @router.get("/rates/search", response_model=Page[RateItemOut])
-def rate_search(q: str = Query(..., min_length=2, max_length=200), schedule: str | None = None,
+def rate_search(q: str | None = Query(None, min_length=2, max_length=200), schedule: str | None = None,
                 pp=Depends(page_params), db: Session = Depends(get_db)):
-    ts = func.websearch_to_tsquery("english", q)
-    stmt = (select(RateItem, RateSchedule).join(RateSchedule, RateSchedule.id == RateItem.schedule_id)
-            .where(or_(RateItem.search_vector.op("@@")(ts), RateItem.hsn.like(f"{q}%"), RateItem.description.ilike(f"%{q}%"))))
+    if not q and not schedule:
+        raise HTTPException(400, "Provide a search query (min 2 chars) or a schedule")
+    stmt = select(RateItem, RateSchedule).join(RateSchedule, RateSchedule.id == RateItem.schedule_id)
     if schedule:
         stmt = stmt.where(RateSchedule.key == schedule)
-    stmt = stmt.order_by(desc(func.ts_rank_cd(RateItem.search_vector, ts)), RateItem.id)
+    if q:
+        ts = func.websearch_to_tsquery("english", q)
+        stmt = stmt.where(or_(RateItem.search_vector.op("@@")(ts), RateItem.hsn.like(f"{q}%"), RateItem.description.ilike(f"%{q}%")))
+        stmt = stmt.order_by(desc(func.ts_rank_cd(RateItem.search_vector, ts)), RateItem.id)
+    else:
+        stmt = stmt.order_by(RateItem.hsn, RateItem.id)
     page, size = pp
     total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
     rows = db.execute(stmt.limit(size).offset((page - 1) * size)).all()
