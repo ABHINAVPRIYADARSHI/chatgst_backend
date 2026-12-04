@@ -2,8 +2,9 @@ import logging
 import re
 import httpx
 from app.core.config import get_settings
+from app.core.logging import log_service
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("chatgst.services.notifier")
 
 
 def normalize_phone(phone: str) -> str:
@@ -26,6 +27,7 @@ def get_10_digit_phone(normalized_phone: str) -> str:
     return digits
 
 
+@log_service("chatgst.services.notifier")
 async def send_sms_otp(phone: str, otp: str, purpose: str = "login") -> bool:
     """Sends OTP via SMS using OTP Flow (otpflow.in - Zero DLT / No KYC) or dev mock."""
     settings = get_settings()
@@ -71,20 +73,27 @@ async def send_sms_otp(phone: str, otp: str, purpose: str = "login") -> bool:
             return False
 
     # 2. Fallback: Dev stdout logging
-    logger.warning(f"\n{'='*50}\n[DEV SMS OTP] Mobile: {normalized} | Code: {otp}\n{'='*50}")
-    print(f"\n{'='*50}\n[DEV SMS OTP] Mobile: {normalized} | Code: {otp}\n{'='*50}", flush=True)
-    return True
+    if not settings.is_prod:
+        logger.warning("[DEV SMS OTP] Mobile: %s | Code: %s", normalized, otp)
+        print(f"\n{'='*50}\n[DEV SMS OTP] Mobile: {normalized} | Code: {otp}\n{'='*50}", flush=True)
+        return True
+    logger.error("SMS OTP not sent in production: OTPFLOW_API_KEY is not configured")
+    return False
 
 
+@log_service("chatgst.services.notifier")
 async def send_email_otp(email: str, otp: str) -> bool:
     """Sends OTP via Resend API. Falls back to stdout logging if API key is not configured."""
     settings = get_settings()
     clean_email = email.strip().lower()
 
     if not settings.RESEND_API_KEY:
-        logger.warning(f"\n{'='*50}\n[DEV EMAIL OTP] Email: {clean_email} | Code: {otp}\n{'='*50}")
-        print(f"\n{'='*50}\n[DEV EMAIL OTP] Email: {clean_email} | Code: {otp}\n{'='*50}", flush=True)
-        return True
+        if not settings.is_prod:
+            logger.warning("[DEV EMAIL OTP] Email: %s | Code: %s", clean_email, otp)
+            print(f"\n{'='*50}\n[DEV EMAIL OTP] Email: {clean_email} | Code: {otp}\n{'='*50}", flush=True)
+            return True
+        logger.error("Email OTP not sent in production: RESEND_API_KEY is not configured")
+        return False
 
     url = "https://api.resend.com/emails"
     headers = {

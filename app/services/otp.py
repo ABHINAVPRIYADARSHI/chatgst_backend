@@ -10,6 +10,7 @@ from sqlalchemy import delete, desc, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.logging import log_service
 from app.models import OtpVerification
 from app.services.notifier import normalize_phone, send_email_otp, send_sms_otp
 
@@ -79,6 +80,7 @@ def verify_verification_token(token: str, expected_identifier: str, expected_pur
         return False
 
 
+@log_service("chatgst.services.otp")
 async def request_otp_dispatch(raw_identifier: str, purpose: str, db: Session) -> dict:
     """Enforces cooldown & rate limit, generates OTP, persists hash, and dispatches via SMS/Email."""
     identifier, id_type = detect_and_normalize_identifier(raw_identifier)
@@ -161,6 +163,7 @@ async def request_otp_dispatch(raw_identifier: str, purpose: str, db: Session) -
     }
 
 
+@log_service("chatgst.services.otp")
 def verify_otp_submission(raw_identifier: str, purpose: str, code: str, db: Session) -> str:
     """Verifies submitted OTP code and returns an ephemeral verification token."""
     identifier, _ = detect_and_normalize_identifier(raw_identifier)

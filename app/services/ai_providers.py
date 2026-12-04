@@ -1,9 +1,13 @@
 """Server-side calls to Gemini. The API key is a server-side secret and never reaches the browser."""
 import base64
+import logging
 import httpx
 from fastapi import HTTPException
 
 from app.core.config import get_settings
+from app.core.logging import log_service
+
+log = logging.getLogger("chatgst.services.ai")
 
 IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
 
@@ -27,6 +31,7 @@ async def _post(url: str, headers: dict, body: dict, name: str) -> dict:
         try:
             r = await c.post(url, headers=headers, json=body)
         except httpx.HTTPError as e:
+            log.error("%s unreachable: %s", name, type(e).__name__)
             raise ProviderError(502, f"{name} unreachable: {type(e).__name__}")
     if r.status_code >= 400:
         try:
@@ -35,10 +40,12 @@ async def _post(url: str, headers: dict, body: dict, name: str) -> dict:
             detail = detail.get("message", detail) if isinstance(detail, dict) else detail
         except ValueError:
             detail = r.text[:300]
+        log.error("%s API error %s: %s", name, r.status_code, str(detail)[:400])
         raise ProviderError(r.status_code, f"{name} API error {r.status_code}: {str(detail)[:400]}")
     return r.json()
 
 
+@log_service("chatgst.services.ai")
 async def complete(api_key: str, model: str, system: str, messages: list[dict],
                    file: tuple[bytes, str] | None = None, json_mode: bool = False, max_tokens: int = 4096) -> str:
     """Call Gemini. messages: [{role: user|assistant, content: str}]. file is attached to the LAST user message."""

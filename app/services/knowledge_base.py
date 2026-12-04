@@ -2,6 +2,7 @@
 import re
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from app.core.logging import log_service
 
 STOP = set("the a an is are was were of for to in on and or what how which who when where why can i do does did my me we you it its this that be by with as at from if not under about".split())
 
@@ -14,6 +15,7 @@ def to_tsquery(q: str) -> str | None:
     return " | ".join(words) if words else None
 
 
+@log_service("chatgst.services.kb")
 def search(db: Session, question: str, limit: int = 8) -> list[dict]:
     tsq = to_tsquery(question)
     if not tsq:
@@ -51,6 +53,7 @@ def search(db: Session, question: str, limit: int = 8) -> list[dict]:
     return out[:limit]
 
 
+@log_service("chatgst.services.kb")
 def authorities_for_dispute(db: Session, query: str, per_court: int = 4) -> list[dict]:
     """Candidate authorities, strictly ordered SC → HC → GSTAT → AAAR → AAR."""
     tsq = to_tsquery(query)

@@ -7,6 +7,7 @@ import bcrypt
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.logging import user_id_var
 from app.db import get_db
 from app.models import User
 
@@ -41,6 +42,7 @@ def current_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) ->
     user = db.get(User, uid)
     if not user or not user.is_active:
         raise err
+    user_id_var.set(user.id)
     return user
 
 
@@ -58,4 +60,7 @@ def optional_user(token: str | None = Depends(oauth2_optional), db: Session = De
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
     user = db.get(User, uid)
-    return user if user and user.is_active else None
+    if user and user.is_active:
+        user_id_var.set(user.id)
+        return user
+    return None
