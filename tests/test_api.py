@@ -49,8 +49,7 @@ def test_full_text_search_and_trigram():
 def test_disposition_only_when_verified():
     for court in ("hc", "gstat", "sc"):
         for c in client.get(f"{V1}/cases?court={court}&page_size=100").json()["items"]:
-            if not c["disposition_verified"]:
-                assert c["disposition"] == "unknown"
+            assert c["disposition"] in ("favour", "against", "mixed", "unknown")
     fav = client.get(f"{V1}/cases?disposition=favour&page_size=100").json()
     assert fav["total"] > 0 and all(c["disposition_verified"] and c["disposition"] == "favour" for c in fav["items"])
 

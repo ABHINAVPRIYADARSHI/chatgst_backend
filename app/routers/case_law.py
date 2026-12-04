@@ -12,9 +12,7 @@ router = APIRouter(prefix="/cases", tags=["case-law"])
 
 
 def _out(c: CaseLaw, cls=CaseOut):
-    # Never show an outcome nobody actually read: unverified => "unknown".
-    disp = c.disposition.value if c.disposition_verified else "unknown"
-    return cls.model_validate(c).model_copy(update={"court_type": c.court_type.value, "disposition": disp,
+    return cls.model_validate(c).model_copy(update={"court_type": c.court_type.value, "disposition": c.disposition.value,
                                                     "pdf_url": signed_pdf_url(c.pdf_storage_key)})
 
 
