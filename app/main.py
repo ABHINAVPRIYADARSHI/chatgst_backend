@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.core.logging import request_id_var, setup_logging, user_id_var
 from app.db import engine
 from app.limiter import limiter
-from app.routers import acts, auth, case_law, chat, dispute, documents, forum, internal, reference_data
+from app.routers import acts, auth, case_law, chat, dispute, documents, forum, ingest, internal, reference_data, whatsapp
 
 settings = get_settings()
 setup_logging(level=settings.LOG_LEVEL, is_prod=settings.is_prod)
@@ -94,7 +94,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     )
     return JSONResponse(status_code=500, content={"detail": "Internal server error", "request_id": rid})
 
-for r in (acts.router, documents.router, case_law.router, reference_data.router, auth.router, chat.router, dispute.router, forum.router, internal.router):
+for r in (acts.router, documents.router, case_law.router, reference_data.router, auth.router, chat.router, dispute.router, forum.router, ingest.router, internal.router, whatsapp.router):
     app.include_router(r, prefix="/api/v1")
 
 

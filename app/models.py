@@ -323,3 +323,25 @@ class ForumVote(Base):
         UniqueConstraint("user_id", "target_kind", "target_id", name="uq_forum_vote"),
         Index("ix_forum_vote_target", "target_kind", "target_id"),
     )
+
+
+class WhatsAppSession(Base, TimestampMixin):
+    """Per-phone WhatsApp bot session state, mode, and free-tier quota tracking."""
+    __tablename__ = "whatsapp_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone_number: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    mode: Mapped[str] = mapped_column(String(30), default="menu")
+    chat_session_id: Mapped[int | None] = mapped_column(ForeignKey("chat_sessions.id", ondelete="SET NULL"), nullable=True)
+    context: Mapped[dict] = mapped_column(JSON, default=dict)
+    free_queries_used: Mapped[int] = mapped_column(Integer, default=0)
+    quota_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+
+
+class WhatsAppProcessedMessage(Base, TimestampMixin):
+    """Deduplication log for incoming Meta WhatsApp webhook message IDs."""
+    __tablename__ = "whatsapp_processed_messages"
+    wa_message_id: Mapped[str] = mapped_column(String(128), primary_key=True)

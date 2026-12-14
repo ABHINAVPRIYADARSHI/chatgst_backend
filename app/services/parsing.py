@@ -82,6 +82,46 @@ CASE_TYPE_PATTERNS = [
 
 COURT_LABELS = {"sc": "Supreme Court", "hc": "High Court", "gstat": "GSTAT", "aaar": "AAAR", "aar": "AAR"}
 
+HIGH_COURTS = [
+    ("Andhra Pradesh", [r"andhra\s+pradesh"]),
+    ("Allahabad", [r"allahabad", r"judicature\s+at\s+allahabad"]),
+    ("Bombay", [r"bombay", r"judicature\s+at\s+bombay"]),
+    ("Calcutta", [r"calcutta", r"kolkata"]),
+    ("Chhattisgarh", [r"chhattisgarh"]),
+    ("Delhi", [r"delhi"]),
+    ("Gauhati", [r"gauhati", r"guwahati"]),
+    ("Gujarat", [r"gujarat"]),
+    ("Himachal Pradesh", [r"himachal\s+pradesh"]),
+    ("Jammu & Kashmir", [r"jammu\s*(?:&|and)\s*kashmir"]),
+    ("Jharkhand", [r"jharkhand"]),
+    ("Karnataka", [r"karnataka"]),
+    ("Kerala", [r"kerala"]),
+    ("Madhya Pradesh", [r"madhya\s+pradesh"]),
+    ("Madras", [r"madras", r"judicature\s+at\s+madras"]),
+    ("Manipur", [r"manipur"]),
+    ("Meghalaya", [r"meghalaya"]),
+    ("Orissa", [r"orissa", r"odisha"]),
+    ("Patna", [r"patna", r"judicature\s+at\s+patna"]),
+    ("Punjab and Haryana", [r"punjab\s*(?:&|and)\s*haryana"]),
+    ("Rajasthan", [r"rajasthan", r"judicature\s+for\s+rajasthan"]),
+    ("Sikkim", [r"sikkim"]),
+    ("Telangana", [r"telangana"]),
+    ("Tripura", [r"tripura"]),
+    ("Uttarakhand", [r"uttarakhand"]),
+]
+
+
+def _detect_high_court(text: str) -> str:
+    head = (text or "")[:2000]
+    for name, pats in HIGH_COURTS:
+        for p in pats:
+            if re.search(rf"(?:high\s+court\s+(?:of|for)(?:\s+the\s+state\s+of|\s+judicature\s+(?:at|for))?\s+{p}|{p}\s+high\s+court)", head, re.I):
+                return name
+    m = re.search(r"([A-Z][a-z]+)\s+High\s+Court", head)
+    if m and m.group(1).lower() not in {"hon", "the", "this", "said", "a"}:
+        return m.group(1)
+    return ""
+
 
 def derive_court(court: str, title: str, sub: str) -> tuple[str, str]:
     """Returns (court_name, court_line) matching the prototype's card header."""
@@ -89,8 +129,7 @@ def derive_court(court: str, title: str, sub: str) -> tuple[str, str]:
         t = next((n for rx, n in CASE_TYPE_PATTERNS if rx.search(sub)), None)
         return "Supreme Court", f"Supreme Court ({t})" if t else "Supreme Court"
     if court == "hc":
-        m = re.search(r"([A-Za-z]+)\s+High Court", sub)
-        city = m.group(1) if m else ""
+        city = _detect_high_court(sub)
         t = next((n for rx, n in CASE_TYPE_PATTERNS if rx.search(sub) or rx.search(title)), "Writ Petition")
         return (f"{city} High Court" if city else "High Court",
                 f"High Court - {city} ({t})" if city else f"High Court ({t})")

@@ -29,12 +29,22 @@ class Settings(BaseSettings):
     # App-wide AI provider (single Gemini key, never exposed to users)
     AI_API_KEY: str = ""
     AI_MODEL: str = "gemini-3.8-flash"
+    OCR_GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # Notification & OTP Providers (OTP Flow for SMS, Resend for Email)
     SMS_PROVIDER: str = "otpflow"
     OTPFLOW_API_KEY: str = ""
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "ChatGST <onboarding@resend.dev>"
+
+    # Meta WhatsApp Cloud API
+    WHATSAPP_TOKEN: str = ""
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_VERIFY_TOKEN: str = ""
+    WHATSAPP_APP_SECRET: str = ""
+    WHATSAPP_GRAPH_VERSION: str = "v21.0"
+    WHATSAPP_FREE_QUOTA: int = 5
+    PUBLIC_APP_URL: str = "https://chatgst.in"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -52,7 +62,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_list(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip().rstrip("/")]
 
 
 @lru_cache

@@ -174,7 +174,7 @@ def log_service(
 
             @functools.wraps(fn)
             async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
-                start_extra = _extra(args=_summarize_call(fn, args, kwargs)) if log_args else _extra()
+                start_extra = _extra(call_args=_summarize_call(fn, args, kwargs)) if log_args else _extra()
                 svc_logger.debug("Service call started: %s", op_name, extra=start_extra)
                 t0 = time.perf_counter()
                 try:
@@ -208,7 +208,7 @@ def log_service(
 
         @functools.wraps(fn)
         def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
-            start_extra = _extra(args=_summarize_call(fn, args, kwargs)) if log_args else _extra()
+            start_extra = _extra(call_args=_summarize_call(fn, args, kwargs)) if log_args else _extra()
             svc_logger.debug("Service call started: %s", op_name, extra=start_extra)
             t0 = time.perf_counter()
             try:

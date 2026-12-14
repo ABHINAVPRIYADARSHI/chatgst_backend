@@ -86,7 +86,7 @@ class LoggingTests(unittest.TestCase):
         msgs = [(r.levelname, r.getMessage(), getattr(r, "args", None)) for r in self.handler.records]
         # Debug start + Info completion for ok_fn
         self.assertEqual(msgs[0][0], "DEBUG")
-        self.assertEqual(self.handler.records[0].__dict__["args"], {"name": "'alice'", "api_key": "***"})
+        self.assertEqual(self.handler.records[0].__dict__["call_args"], {"name": "'alice'", "api_key": "***"})
         self.assertEqual(msgs[1][0], "INFO")
         self.assertIn("completed: ok_fn", msgs[1][1])
         self.assertGreaterEqual(self.handler.records[1].__dict__["duration_ms"], 0)
